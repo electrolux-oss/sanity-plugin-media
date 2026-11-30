@@ -179,6 +179,13 @@ Releases are made by maintainers with the organisation's npm credentials.
    `publishConfig.exports`, and npm doesn't, so a plain `npm publish` would ship a `source` export
    pointing at the unshipped `src/` and move `latest` straight away.
 
+   The registry can take from a minute to over 15 minutes to show a new version, because of
+   caching. Don't publish again. Poll without npm's cache until `next` shows it:
+
+   ```sh
+   npm view @electrolux-oss/sanity-plugin-media dist-tags --prefer-online
+   ```
+
 3. **Check the release in a Studio** installed from `next`:
 
    ```sh
@@ -191,10 +198,14 @@ Releases are made by maintainers with the organisation's npm credentials.
    npm dist-tag add @electrolux-oss/sanity-plugin-media@X.Y.Z latest
    ```
 
-5. **Tag the merge commit** on `main` with an annotated tag:
+5. **Tag the merge commit** on `main` with an annotated tag. Annotated tags are git's
+   convention for releases: they record who tagged and when, and `git describe` uses them by
+   default. Tags up to `v5.1.1` are lightweight and stay as they are, since moving a pushed tag
+   breaks anyone who fetched it.
 
    ```sh
    git tag -a vX.Y.Z -m "vX.Y.Z"
+   git cat-file -t vX.Y.Z   # must print "tag", not "commit"
    git push origin vX.Y.Z
    ```
 
