@@ -6,7 +6,6 @@ export type MaximumUploadSize = number | { file?: number; image?: number }
 
 export type UploadSizeLimit = {
   bytes: number
-  /** Set when images and files have separate limits, so messages can name the one that applied. */
   kind?: UploadKind
 }
 
@@ -21,31 +20,59 @@ type RejectionListener = (rejected: RejectedUpload[]) => void
 
 const listeners = new Set<RejectionListener>()
 
-const isLimit = (value: unknown): value is number => typeof value === 'number' && value > 0
+const toBytes = (value: unknown): number | undefined => {
+  const bytes = typeof value === 'string' && value.trim() !== '' ? Number(value) : value
+  return typeof bytes === 'number' && Number.isFinite(bytes) && bytes > 0 ? bytes : undefined
+}
 
 /**
  * Normalizes the `maximumUploadSize` option. A number applies to images and files alike; in the
- * object form, an omitted key means no limit for that kind.
+ * object form, an omitted key means no limit for that kind. Numeric strings (e.g. from an
+ * environment variable) are accepted; any other value sets no limit and logs a warning.
  */
-export const resolveUploadSizeLimits = (option?: MaximumUploadSize): UploadSizeLimits => {
-  if (typeof option === 'number') {
-    return isLimit(option) ? { file: { bytes: option }, image: { bytes: option } } : {}
+export const resolveUploadSizeLimits = (option?: unknown): UploadSizeLimits => {
+  if (option === undefined || option === null || option === 0) {
+    return {}
   }
 
+  if (typeof option === 'number' || typeof option === 'string') {
+    const bytes = toBytes(option)
+
+    if (bytes === undefined) {
+      console.warn(
+        `[sanity-plugin-media] Ignoring maximumUploadSize ${JSON.stringify(option)}: expected a positive number of bytes`
+      )
+      return {}
+    }
+
+    return { file: { bytes }, image: { bytes } }
+  }
+
+  if (typeof option !== 'object') {
+    console.warn(
+      '[sanity-plugin-media] Ignoring maximumUploadSize: expected a number or { image?, file? }'
+    )
+    return {}
+  }
+
+  const { file, image } = option as { file?: unknown; image?: unknown }
+  const fileBytes = toBytes(file)
+  const imageBytes = toBytes(image)
+
   return {
-    file: isLimit(option?.file) ? { bytes: option.file, kind: 'file' } : undefined,
-    image: isLimit(option?.image) ? { bytes: option.image, kind: 'image' } : undefined
+    file: fileBytes === undefined ? undefined : { bytes: fileBytes, kind: 'file' },
+    image: imageBytes === undefined ? undefined : { bytes: imageBytes, kind: 'image' }
   }
 }
 
 export const hasUploadSizeLimit = (limits: UploadSizeLimits): boolean =>
   Boolean(limits.file || limits.image)
 
-/** The asset type an upload from the Media tool creates: the forced type, else by MIME type. */
+/** The asset type an upload from the Media tool creates: the forced type, else `image/*` or file. */
 export const getUploadAssetType = (
   file: Pick<File, 'type'>,
   forceAsAssetType?: AssetType
-): AssetType => forceAsAssetType || (file.type.indexOf('image') >= 0 ? 'image' : 'file')
+): AssetType => forceAsAssetType || (file.type.startsWith('image/') ? 'image' : 'file')
 
 export const getUploadSizeLimit = (
   limits: UploadSizeLimits,

@@ -2,7 +2,7 @@ import { white } from '@sanity/color'
 import { Flex, Text } from '@sanity/ui'
 import type { ReactNode } from 'react'
 import { useDropzone } from 'react-dropzone'
-import type { DropEvent } from 'react-dropzone'
+import type { DropEvent, DropzoneOptions } from 'react-dropzone'
 import { useDispatch } from 'react-redux'
 import { styled } from 'styled-components'
 
@@ -95,6 +95,23 @@ const UploadDropzone = (props: Props) => {
       .forEach(file => dispatch(uploadsActions.uploadRequest({ file, forceAsAssetType })))
   }
 
+  const handleDropRejected: DropzoneOptions['onDropRejected'] = rejections => {
+    const invalidType = rejections.filter(({ errors }) =>
+      errors.some(({ code }) => code === 'file-invalid-type')
+    )
+
+    if (invalidType.length > 0) {
+      dispatch(
+        notificationsActions.add({
+          status: 'error',
+          title: `Only images can be uploaded here: ${invalidType
+            .map(({ file }) => `"${file.name}"`)
+            .join(', ')} ${invalidType.length === 1 ? 'was' : 'were'} skipped`
+        })
+      )
+    }
+  }
+
   // Use custom file selector to obtain files on file drop + change events (excluding folders and packages)
   const handleFileGetter = async (event: DropEvent | FileSystemFileHandle[]) => {
     if (Array.isArray(event)) {
@@ -141,6 +158,7 @@ const UploadDropzone = (props: Props) => {
     // (This is currently due to Sanity's native image input taking precedence with drag and drop)
     noDrag: !!onSelect,
     onDrop: handleDrop,
+    onDropRejected: handleDropRejected,
     disabled: !directUploads
   })
 
