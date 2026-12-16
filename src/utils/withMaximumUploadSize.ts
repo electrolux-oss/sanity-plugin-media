@@ -1,32 +1,20 @@
 import type { AssetSource, AssetSourceUploader } from 'sanity'
 
-export type UploadRejection = {
-  files: File[]
-  maximumUploadSize: number
-}
-
-type RejectionListener = (rejection: UploadRejection) => void
-
-const listeners = new Set<RejectionListener>()
-
-export const subscribeToUploadRejections = (listener: RejectionListener): (() => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
+import {
+  findOversizedUploads,
+  reportUploadRejections,
+  type UploadSizeLimit
+} from './uploadSizeLimits'
 
 /**
- * Wraps an asset source's `Uploader` so files larger than `maximumUploadSize` are rejected
- * before they are uploaded. Sources without an `Uploader` are returned unchanged.
+ * Wraps an asset source's `Uploader` so files larger than `limit` are skipped and reported to
+ * `subscribeToUploadRejections` listeners, while the rest of the batch still uploads. Sources
+ * without an `Uploader` are returned unchanged.
  *
- * Rejections are reported to `subscribeToUploadRejections` listeners (to explain why), then
- * thrown, which makes Studio cancel the upload and reset the field's upload state.
+ * When every file is too large it throws instead, which makes Studio cancel the upload and reset
+ * the field's upload state.
  */
-export const withMaximumUploadSize = (
-  source: AssetSource,
-  maximumUploadSize: number
-): AssetSource => {
+export const withMaximumUploadSize = (source: AssetSource, limit: UploadSizeLimit): AssetSource => {
   const BaseUploader = source.Uploader
 
   if (!BaseUploader) {
@@ -35,19 +23,27 @@ export const withMaximumUploadSize = (
 
   class SizeLimitedUploader extends BaseUploader {
     override upload(...args: Parameters<AssetSourceUploader['upload']>) {
-      const [files] = args
-      const tooLarge = files.filter(file => file.size > maximumUploadSize)
+      const [files, options] = args
+      const rejected = findOversizedUploads(files, () => limit)
 
-      if (tooLarge.length > 0) {
-        listeners.forEach(listener => listener({ files: tooLarge, maximumUploadSize }))
+      if (rejected.length === 0) {
+        return super.upload(...args)
+      }
+
+      reportUploadRejections(rejected)
+
+      const rejectedFiles = new Set(rejected.map(({ file }) => file))
+      const allowed = files.filter(file => !rejectedFiles.has(file))
+
+      if (allowed.length === 0) {
         throw new Error(
-          `[sanity-plugin-media] ${tooLarge
-            .map(file => file.name)
-            .join(', ')} exceeds the maximum upload size of ${maximumUploadSize} bytes`
+          `[sanity-plugin-media] ${rejected.map(({ file }) => file.name).join(', ')} ${
+            rejected.length === 1 ? 'exceeds' : 'exceed'
+          } the maximum ${limit.kind ? `${limit.kind} ` : ''}upload size of ${limit.bytes} bytes`
         )
       }
 
-      return super.upload(...args)
+      return super.upload(allowed, options)
     }
   }
 

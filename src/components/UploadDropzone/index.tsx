@@ -12,6 +12,12 @@ import { useToolOptions } from '../../contexts/ToolOptionsContext'
 import useTypedSelector from '../../hooks/useTypedSelector'
 import { notificationsActions } from '../../modules/notifications'
 import { uploadsActions } from '../../modules/uploads'
+import {
+  findOversizedUploads,
+  getUploadAssetType,
+  getUploadSizeLimit,
+  reportUploadRejections
+} from '../../utils/uploadSizeLimits'
 type Props = {
   children: ReactNode
 }
@@ -64,10 +70,7 @@ async function filterFiles(fileList: FileList) {
 const UploadDropzone = (props: Props) => {
   const { children } = props
 
-  const {
-    dropzone: { maxSize },
-    directUploads
-  } = useToolOptions()
+  const { directUploads, uploadSizeLimits } = useToolOptions()
 
   const { onSelect } = useAssetSourceActions()
 
@@ -78,25 +81,32 @@ const UploadDropzone = (props: Props) => {
   const isImageAssetType = assetTypes.length === 1 && assetTypes[0] === 'image'
 
   // Callbacks
-  const handleDrop = async (acceptedFiles: File[]) => {
-    acceptedFiles.forEach(file =>
-      dispatch(
-        uploadsActions.uploadRequest({
-          file,
-          forceAsAssetType: assetTypes.length === 1 ? assetTypes[0] : undefined
-        })
-      )
+  const handleDrop = (acceptedFiles: File[]) => {
+    const forceAsAssetType = assetTypes.length === 1 ? assetTypes[0] : undefined
+    const rejected = findOversizedUploads(acceptedFiles, file =>
+      getUploadSizeLimit(uploadSizeLimits, getUploadAssetType(file, forceAsAssetType))
     )
+    const rejectedFiles = new Set(rejected.map(({ file }) => file))
+
+    reportUploadRejections(rejected)
+
+    acceptedFiles
+      .filter(file => !rejectedFiles.has(file))
+      .forEach(file => dispatch(uploadsActions.uploadRequest({ file, forceAsAssetType })))
   }
 
   const handleDropRejected: DropzoneOptions['onDropRejected'] = rejections => {
-    const errorCodes = rejections.flatMap(({ errors }) => errors.map(({ code }) => code))
+    const invalidType = rejections.filter(({ errors }) =>
+      errors.some(({ code }) => code === 'file-invalid-type')
+    )
 
-    if (errorCodes.includes('file-too-large')) {
+    if (invalidType.length > 0) {
       dispatch(
         notificationsActions.add({
           status: 'error',
-          title: 'One or more files exceed the maximum upload size.'
+          title: `Only images can be uploaded here: ${invalidType
+            .map(({ file }) => `"${file.name}"`)
+            .join(', ')} ${invalidType.length === 1 ? 'was' : 'were'} skipped`
         })
       )
     }
@@ -148,7 +158,6 @@ const UploadDropzone = (props: Props) => {
     // (This is currently due to Sanity's native image input taking precedence with drag and drop)
     noDrag: !!onSelect,
     onDrop: handleDrop,
-    maxSize,
     onDropRejected: handleDropRejected,
     disabled: !directUploads
   })

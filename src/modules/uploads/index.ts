@@ -18,6 +18,7 @@ import constructFilter from '../../utils/constructFilter'
 import { generatePreviewBlobUrl$ } from '../../utils/generatePreviewBlobUrl'
 import { recordUploader } from '../../utils/recordUploader'
 import { hashFile$, uploadAsset$ } from '../../utils/uploadSanityAsset'
+import { getUploadAssetType } from '../../utils/uploadSizeLimits'
 import { assetsActions } from '../assets'
 import type { RootReducerState } from '../types'
 import { UPLOADS_ACTIONS } from './actions'
@@ -203,7 +204,7 @@ export const uploadsAssetUploadEpic: MyEpic = (action$, state$) =>
         }),
         // Dispatch start action and begin upload process
         mergeMap(hash => {
-          const assetType = forceAsAssetType || (file.type.indexOf('image') >= 0 ? 'image' : 'file')
+          const assetType = getUploadAssetType(file, forceAsAssetType)
           const uploadItem = {
             _type: 'upload',
             assetType,
