@@ -16,8 +16,14 @@ import { EDIT_MEDIA_SOURCE_NAME } from './constants'
 import { ToolOptionsProvider } from './contexts/ToolOptionsContext'
 import mediaTag from './schemas/tag'
 import type { MediaToolOptions } from './types'
+import {
+  hasUploadSizeLimit,
+  resolveUploadSizeLimits,
+  type UploadSizeLimit
+} from './utils/uploadSizeLimits'
 import { withMaximumUploadSize } from './utils/withMaximumUploadSize'
 import { withUploaderRecording } from './utils/withUploaderRecording'
+
 const plugin = {
   icon: ImageIcon,
   name: 'media',
@@ -50,28 +56,30 @@ const tool = {
 } satisfies SanityTool
 
 export const media = definePlugin<MediaToolOptions | void>(options => {
-  const maximumUploadSize = options?.maximumUploadSize
+  const uploadSizeLimits = resolveUploadSizeLimits(options?.maximumUploadSize)
 
-  const resolveAssetSources: AssetSourceResolver = (prev, { currentUser, getClient }) => {
-    const client = getClient({ apiVersion: '2022-10-01' })
+  const createAssetSourceResolver =
+    (limit?: UploadSizeLimit): AssetSourceResolver =>
+    (prev, { currentUser, getClient }) => {
+      const client = getClient({ apiVersion: '2022-10-01' })
 
-    const sources = prev.map(source => {
-      const recorded = currentUser
-        ? withUploaderRecording(source, {
-            client,
-            uploader: { id: currentUser.id }
-          })
-        : source
+      const sources = prev.map(source => {
+        const recorded = currentUser
+          ? withUploaderRecording(source, {
+              client,
+              uploader: { id: currentUser.id }
+            })
+          : source
 
-      return maximumUploadSize ? withMaximumUploadSize(recorded, maximumUploadSize) : recorded
-    })
+        return limit ? withMaximumUploadSize(recorded, limit) : recorded
+      })
 
-    return [
-      ...sources,
-      options?.uploadMenu === false ? selectOnlyMediaAssetSource : mediaAssetSource,
-      editMediaAssetSource
-    ]
-  }
+      return [
+        ...sources,
+        options?.uploadMenu === false ? selectOnlyMediaAssetSource : mediaAssetSource,
+        editMediaAssetSource
+      ]
+    }
 
   return {
     name: 'media',
@@ -79,7 +87,7 @@ export const media = definePlugin<MediaToolOptions | void>(options => {
       components: {
         layout: props => (
           <ToolOptionsProvider options={options}>
-            {maximumUploadSize ? <UploadRejectionToasts /> : null}
+            {hasUploadSizeLimit(uploadSizeLimits) ? <UploadRejectionToasts /> : null}
             {props.renderDefault(props)}
           </ToolOptionsProvider>
         )
@@ -90,10 +98,10 @@ export const media = definePlugin<MediaToolOptions | void>(options => {
         input: AssetSourcesInput
       },
       file: {
-        assetSources: resolveAssetSources
+        assetSources: createAssetSourceResolver(uploadSizeLimits.file)
       },
       image: {
-        assetSources: resolveAssetSources
+        assetSources: createAssetSourceResolver(uploadSizeLimits.image)
       }
     },
     schema: {

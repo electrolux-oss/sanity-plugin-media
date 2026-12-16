@@ -145,8 +145,11 @@ export default defineConfig({
         // wish to prevent users overwriting the creditLine based on the `source.name`
       },
       maximumUploadSize: 10000000,
-      // number - maximum file size (in bytes) for uploads, both through the plugin interface and
-      // through the image / file fields' own upload button (any upload-capable asset source)
+      // number | { image?: number; file?: number } - maximum file size (in bytes) for uploads,
+      // both through the plugin interface and through the image / file fields' own upload button
+      // (any upload-capable asset source). A number applies to images and files alike.
+      // Use an object for separate limits, e.g. { image: 2_000_000, file: 100_000_000 };
+      // an omitted key means no limit for that kind (see "Upload size limits" below)
       directUploads: true,
       // boolean - enable / disable direct uploads through the plugin interface (default true)
       createTagsOnUpload: true,
@@ -166,6 +169,33 @@ export default defineConfig({
   ]
 })
 ```
+
+### Upload size limits
+
+`maximumUploadSize` takes a single limit in bytes, or separate limits for images and files:
+
+```ts
+media({
+  // One limit for every upload
+  maximumUploadSize: 2_000_000
+})
+
+media({
+  // Small images, large videos and other files
+  maximumUploadSize: { image: 2_000_000, file: 100_000_000 }
+})
+
+media({
+  // Limit images only; files have no limit
+  maximumUploadSize: { image: 2_000_000 }
+})
+```
+
+The image limit applies to uploads into image fields. The file limit applies to uploads into file
+fields, including images uploaded into a file field. In the Media tool, an `image/*` file uses the
+image limit and any other file uses the file limit. When the tool is opened from a field, the
+field's type decides instead. Files over their limit are not uploaded, and a toast names the limit
+each file exceeded.
 
 ### Auto-tagging assets from a field
 

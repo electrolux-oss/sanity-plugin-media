@@ -12,6 +12,7 @@ import * as z from 'zod'
 import type { SUPPORTED_ASSET_TYPES } from '../constants'
 import type { AssetFormSchemaObject } from '../formSchema'
 import { tagFormSchema, tagOptionSchema } from '../formSchema'
+import type { MaximumUploadSize } from '../utils/uploadSizeLimits'
 
 export type AssetTypes = (typeof SUPPORTED_ASSET_TYPES)[number]
 
@@ -20,7 +21,11 @@ import type { RootReducerState } from '../modules/types'
 
 export type MediaToolOptions = {
   languages: { code: string; title: string; default?: boolean }[]
-  maximumUploadSize?: number
+  /**
+   * Maximum upload size in bytes. A number applies to images and files alike; use
+   * `{ image, file }` for separate limits, where an omitted key means no limit for that kind.
+   */
+  maximumUploadSize?: MaximumUploadSize
   createTagsOnUpload?: boolean
   components?: {
     details?: ComponentType<

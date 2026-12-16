@@ -1,17 +1,17 @@
 import { createContext, useContext, useMemo } from 'react'
 import type { PropsWithChildren } from 'react'
-import type { DropzoneOptions } from 'react-dropzone'
 
 import type { MediaToolOptions } from '../types'
+import { resolveUploadSizeLimits, type UploadSizeLimits } from '../utils/uploadSizeLimits'
 
 type ContextProps = {
-  dropzone: Pick<DropzoneOptions, 'maxSize'>
   components: MediaToolOptions['components']
   createTagsOnUpload: boolean
   creditLine: MediaToolOptions['creditLine']
   directUploads: MediaToolOptions['directUploads']
   excludeTagSlugs: string[]
   languages: MediaToolOptions['languages']
+  uploadSizeLimits: UploadSizeLimits
 }
 
 const ToolOptionsContext = createContext<ContextProps | null>(null)
@@ -31,7 +31,6 @@ export const ToolOptionsProvider = ({ options, children }: PropsWithChildren<Pro
     }
 
     return {
-      dropzone: { maxSize: options?.maximumUploadSize },
       components: {
         details: options?.components?.details
       },
@@ -44,7 +43,8 @@ export const ToolOptionsProvider = ({ options, children }: PropsWithChildren<Pro
       excludeTagSlugs: options?.excludeTags ?? [],
       languages: [...(options?.languages ?? [])].sort((a, b) => {
         return (b.default ? 1 : 0) - (a.default ? 1 : 0)
-      })
+      }),
+      uploadSizeLimits: resolveUploadSizeLimits(options?.maximumUploadSize)
     }
   }, [options])
 

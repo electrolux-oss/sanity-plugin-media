@@ -1,32 +1,19 @@
 import type { AssetSource, AssetSourceUploader } from 'sanity'
 
-export type UploadRejection = {
-  files: File[]
-  maximumUploadSize: number
-}
-
-type RejectionListener = (rejection: UploadRejection) => void
-
-const listeners = new Set<RejectionListener>()
-
-export const subscribeToUploadRejections = (listener: RejectionListener): (() => void) => {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
+import {
+  findOversizedUploads,
+  reportUploadRejections,
+  type UploadSizeLimit
+} from './uploadSizeLimits'
 
 /**
- * Wraps an asset source's `Uploader` so files larger than `maximumUploadSize` are rejected
- * before they are uploaded. Sources without an `Uploader` are returned unchanged.
+ * Wraps an asset source's `Uploader` so files larger than `limit` are rejected before they are
+ * uploaded. Sources without an `Uploader` are returned unchanged.
  *
  * Rejections are reported to `subscribeToUploadRejections` listeners (to explain why), then
  * thrown, which makes Studio cancel the upload and reset the field's upload state.
  */
-export const withMaximumUploadSize = (
-  source: AssetSource,
-  maximumUploadSize: number
-): AssetSource => {
+export const withMaximumUploadSize = (source: AssetSource, limit: UploadSizeLimit): AssetSource => {
   const BaseUploader = source.Uploader
 
   if (!BaseUploader) {
@@ -36,14 +23,16 @@ export const withMaximumUploadSize = (
   class SizeLimitedUploader extends BaseUploader {
     override upload(...args: Parameters<AssetSourceUploader['upload']>) {
       const [files] = args
-      const tooLarge = files.filter(file => file.size > maximumUploadSize)
+      const rejected = findOversizedUploads(files, () => limit)
 
-      if (tooLarge.length > 0) {
-        listeners.forEach(listener => listener({ files: tooLarge, maximumUploadSize }))
+      if (rejected.length > 0) {
+        reportUploadRejections(rejected)
         throw new Error(
-          `[sanity-plugin-media] ${tooLarge
-            .map(file => file.name)
-            .join(', ')} exceeds the maximum upload size of ${maximumUploadSize} bytes`
+          `[sanity-plugin-media] ${rejected
+            .map(({ file }) => file.name)
+            .join(', ')} exceeds the maximum ${limit.kind ? `${limit.kind} ` : ''}upload size of ${
+            limit.bytes
+          } bytes`
         )
       }
 
