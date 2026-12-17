@@ -19,7 +19,7 @@ const SearchFacetsControl = () => {
 
   const popoverProps = usePortalPopoverProps()
 
-  const { creditLine } = useToolOptions()
+  const { aiGenerated, creditLine } = useToolOptions()
 
   const isTool = !selectedDocument
 
@@ -28,6 +28,11 @@ const SearchFacetsControl = () => {
     .filter(facet => {
       // Remove credit line filter if it's not enabled
       if (!creditLine?.enabled && facet?.type === 'string' && facet?.name === 'creditLine') {
+        return false
+      }
+
+      // Remove AI-generated filter if it's not enabled
+      if (!aiGenerated.enabled && facet?.type === 'select' && facet?.name === 'aiGenerated') {
         return false
       }
 

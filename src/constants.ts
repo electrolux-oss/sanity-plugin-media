@@ -42,6 +42,7 @@ export const FACETS: (SearchFacetDivider | SearchFacetGroup | SearchFacetInputPr
   inputs.description,
   divider,
   inputs.isOpaque,
+  inputs.aiGenerated,
   divider,
   inputs.fileName,
   inputs.size,

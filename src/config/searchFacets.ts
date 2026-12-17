@@ -10,6 +10,27 @@ import type {
 export const divider: SearchFacetDivider = { type: 'divider' }
 
 export const inputs = {
+  aiGenerated: {
+    assetTypes: ['image'],
+    name: 'aiGenerated',
+    operatorType: 'is',
+    options: [
+      {
+        name: 'true',
+        title: 'True',
+        value: groq`opt.media.aiGenerated == true`
+      },
+      {
+        name: 'false',
+        title: 'False',
+        // Also matches images where the flag was never set
+        value: groq`opt.media.aiGenerated != true`
+      }
+    ],
+    title: 'AI-generated',
+    type: 'select',
+    value: 'true'
+  },
   altTexts: {
     assetTypes: ['file', 'image'],
     field: 'altTexts',

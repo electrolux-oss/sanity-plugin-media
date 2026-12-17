@@ -20,6 +20,13 @@ import type { DetailsProps } from '../components/DialogAssetEdit/Details'
 import type { RootReducerState } from '../modules/types'
 
 export type MediaToolOptions = {
+  /**
+   * Adds an "AI-generated" switch for images, stored as `opt.media.aiGenerated`, and a search
+   * facet for it. Off by default.
+   */
+  aiGenerated?: {
+    enabled: boolean
+  }
   languages: { code: string; title: string; default?: boolean }[]
   /**
    * Maximum upload size in bytes. A number applies to images and files alike; use
@@ -58,6 +65,7 @@ type CustomFields = {
   description?: string
   opt?: {
     media?: {
+      aiGenerated?: boolean
       tags?: SanityReference[]
       uploadedBy?: Uploader | string
     }
@@ -270,6 +278,7 @@ export type SearchFacetInputStringProps = SearchFacetInputCommon & {
 }
 
 export type SearchFacetName =
+  | 'aiGenerated'
   | 'altTexts'
   | 'creditLine'
   | 'description'
