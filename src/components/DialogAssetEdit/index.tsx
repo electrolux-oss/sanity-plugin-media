@@ -178,6 +178,11 @@ const DialogAssetEdit = (props: Props) => {
 
       const { altText: _deprecatedAltText, ...sanitizedFormData } = sanitizeFormData(formData)
 
+      // Write the AI-generated flag only when the editor changed it, so untouched images stay unset
+      const { aiGenerated, ...media } = sanitizedFormData.opt.media
+      const aiGeneratedChanged =
+        typeof aiGenerated === 'boolean' && aiGenerated !== (asset.opt?.media?.aiGenerated === true)
+
       dispatch(
         assetsActions.updateRequest({
           asset,
@@ -187,7 +192,8 @@ const DialogAssetEdit = (props: Props) => {
             // Map tags to sanity references
             opt: {
               media: {
-                ...sanitizedFormData.opt.media,
+                ...media,
+                ...(aiGeneratedChanged && { aiGenerated }),
                 tags:
                   sanitizedFormData.opt.media.tags?.map((tag: TagSelectOption) => ({
                     _ref: tag.value,
