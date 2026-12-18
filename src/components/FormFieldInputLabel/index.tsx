@@ -1,8 +1,6 @@
-import { ErrorOutlineIcon } from '@sanity/icons/ErrorOutline'
 import { Box, Inline, Text } from '@sanity/ui'
-import { getTheme_v2 } from '@sanity/ui/theme'
-import { Tooltip } from '@sanity/ui/tooltip'
-import { styled } from 'styled-components'
+
+import FormFieldInputErrorIcon from '../FormFieldInputErrorIcon'
 
 type Props = {
   description?: string
@@ -10,12 +8,6 @@ type Props = {
   label: string
   name: string
 }
-
-const StyledErrorOutlineIcon = styled(ErrorOutlineIcon)(({ theme }) => {
-  return {
-    color: getTheme_v2(theme).color.avatar.red.bg
-  }
-})
 
 const FormFieldInputLabel = (props: Props) => {
   const { description, error, label, name } = props
@@ -30,26 +22,7 @@ const FormFieldInputLabel = (props: Props) => {
           </Text>
 
           {/* Error icon + tooltip */}
-          {error && (
-            <Text size={1}>
-              <Tooltip
-                animate
-                content={
-                  <Box padding={2}>
-                    <Text muted size={1}>
-                      <StyledErrorOutlineIcon style={{ marginRight: '0.1em' }} />
-                      {error}
-                    </Text>
-                  </Box>
-                }
-                fallbackPlacements={['top', 'left']}
-                placement="right"
-                portal
-              >
-                <StyledErrorOutlineIcon />
-              </Tooltip>
-            </Text>
-          )}
+          {error && <FormFieldInputErrorIcon error={error} />}
         </Inline>
       </Box>
 
