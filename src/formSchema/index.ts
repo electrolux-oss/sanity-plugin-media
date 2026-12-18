@@ -45,6 +45,7 @@ export const createAssetFormSchema = (
     description: z.string().trim().optional(),
     opt: z.object({
       media: z.object({
+        aiGenerated: z.boolean().optional(),
         tags: z.array(tagOptionSchema).nullable()
       })
     }),

@@ -4,6 +4,7 @@ import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form'
 
 import type { Asset, AssetFormData, TagSelectOption } from '../../types'
 import { isImageAsset } from '../../utils/typeGuards'
+import FormFieldInputSwitch from '../FormFieldInputSwitch'
 import FormFieldInputTags from '../FormFieldInputTags'
 import FormFieldInputText from '../FormFieldInputText'
 import FormFieldInputTextarea from '../FormFieldInputTextarea'
@@ -21,6 +22,9 @@ export type DetailsProps = {
     enabled: boolean
     excludeSources?: string | string[] | undefined
   }
+  aiGenerated?: {
+    enabled: boolean
+  }
 }
 
 export default function Details({
@@ -32,7 +36,8 @@ export default function Details({
   allTagOptions,
   assetTagOptions,
   currentAsset,
-  creditLine
+  creditLine,
+  aiGenerated
 }: DetailsProps) {
   return (
     <Stack gap={3}>
@@ -100,6 +105,17 @@ export default function Details({
           disabled={
             formUpdating || creditLine?.excludeSources?.includes(currentAsset?.source?.name)
           }
+        />
+      )}
+      {/* AI-generated */}
+      {aiGenerated?.enabled && isImageAsset(currentAsset) && (
+        <FormFieldInputSwitch
+          control={control}
+          description="The image was created with generative AI."
+          disabled={formUpdating}
+          error={errors?.opt?.media?.aiGenerated?.message}
+          label="AI-generated"
+          name="opt.media.aiGenerated"
         />
       )}
     </Stack>

@@ -49,6 +49,7 @@ _Default grid view_
 - Multi-language alt texts, with validation of the default language (see [Plugin config](#plugin-config))
 - Automatic tagging of assets selected or uploaded through a field (see [Auto-tagging assets from a field](#auto-tagging-assets-from-a-field))
 - An **Edit Media** option on image and file fields (see [Edit Media](#edit-media))
+- An optional **AI-generated** flag for images (see [AI-generated images](#ai-generated-images))
 - A maximum upload size for every upload in the Studio, and tags that hide assets from the browser
 - A record of who uploaded each asset (see [Uploaded by](#uploaded-by))
 
@@ -143,6 +144,11 @@ export default defineConfig({
         excludeSources: ['unsplash']
         // string | string[] - when used with 3rd party asset sources, you may
         // wish to prevent users overwriting the creditLine based on the `source.name`
+      },
+      aiGenerated: {
+        enabled: true
+        // boolean - adds an "AI-generated" switch for images and a search facet for it
+        // (default false). See "AI-generated images" below.
       },
       maximumUploadSize: 10000000,
       // number | { image?: number; file?: number } - maximum file size (in bytes) for uploads,
@@ -248,6 +254,14 @@ The asset details panel shows who uploaded an asset. It is recorded as `opt.medi
 ### Edit Media
 
 The plugin adds an **Edit Media** option to the asset menu of image and file fields. It opens the edit dialog (title, alt texts, description, tags, …) for the field's current asset, without leaving the document.
+
+### AI-generated images
+
+With `aiGenerated: { enabled: true }`, the asset edit dialog shows an **AI-generated** switch for images, and the search facets get an **AI-generated** filter. Editors set it by hand; the plugin doesn't detect AI-generated images. The value is stored on the image asset as `opt.media.aiGenerated` (`true` or `false`), next to the plugin's tags, and is only written when an editor saves an image's details in a Studio that enables it. Images without the field count as not AI-generated, so read it like this:
+
+```groq
+"aiGenerated": asset->opt.media.aiGenerated == true
+```
 
 ## Contributing
 

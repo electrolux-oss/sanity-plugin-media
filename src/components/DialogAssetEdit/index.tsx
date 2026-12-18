@@ -70,8 +70,16 @@ const DialogAssetEdit = (props: Props) => {
 
   const assetTagOptions = useTypedSelector(selectTagSelectOptions(currentAsset))
 
-  // Check if credit line options are configured
-  const { creditLine, components: { details: CustomDetails } = {}, languages } = useToolOptions()
+  // Check if credit line and AI-generated options are configured
+  const {
+    aiGenerated,
+    creditLine,
+    components: { details: CustomDetails } = {},
+    languages
+  } = useToolOptions()
+
+  // Only enabled Studios edit (and write) the AI-generated flag, and only on images
+  const showAiGenerated = aiGenerated.enabled && !!currentAsset && isImageAsset(currentAsset)
 
   const assetFormSchema = createAssetFormSchema(languages, shouldValidateAltTexts)
 
@@ -82,11 +90,16 @@ const DialogAssetEdit = (props: Props) => {
         creditLine: asset?.creditLine || '',
         description: asset?.description || '',
         originalFilename: asset?.originalFilename || '',
-        opt: { media: { tags: assetTagOptions } },
+        opt: {
+          media: {
+            ...(showAiGenerated && { aiGenerated: asset?.opt?.media?.aiGenerated === true }),
+            tags: assetTagOptions
+          }
+        },
         title: asset?.title || ''
       }
     },
-    [assetTagOptions]
+    [assetTagOptions, showAiGenerated]
   )
 
   const {
@@ -165,6 +178,11 @@ const DialogAssetEdit = (props: Props) => {
 
       const { altText: _deprecatedAltText, ...sanitizedFormData } = sanitizeFormData(formData)
 
+      // Write the AI-generated flag only when the editor changed it, so untouched images stay unset
+      const { aiGenerated, ...media } = sanitizedFormData.opt.media
+      const aiGeneratedChanged =
+        typeof aiGenerated === 'boolean' && aiGenerated !== (asset.opt?.media?.aiGenerated === true)
+
       dispatch(
         assetsActions.updateRequest({
           asset,
@@ -174,7 +192,8 @@ const DialogAssetEdit = (props: Props) => {
             // Map tags to sanity references
             opt: {
               media: {
-                ...sanitizedFormData.opt.media,
+                ...media,
+                ...(aiGeneratedChanged && { aiGenerated }),
                 tags:
                   sanitizedFormData.opt.media.tags?.map((tag: TagSelectOption) => ({
                     _ref: tag.value,
@@ -274,7 +293,8 @@ const DialogAssetEdit = (props: Props) => {
     allTagOptions,
     handleCreateTag,
     currentAsset,
-    creditLine
+    creditLine,
+    aiGenerated
   }
 
   return (

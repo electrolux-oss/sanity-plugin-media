@@ -5,6 +5,7 @@ import type { MediaToolOptions } from '../types'
 import { resolveUploadSizeLimits, type UploadSizeLimits } from '../utils/uploadSizeLimits'
 
 type ContextProps = {
+  aiGenerated: { enabled: boolean }
   components: MediaToolOptions['components']
   createTagsOnUpload: boolean
   creditLine: MediaToolOptions['creditLine']
@@ -31,6 +32,9 @@ export const ToolOptionsProvider = ({ options, children }: PropsWithChildren<Pro
     }
 
     return {
+      aiGenerated: {
+        enabled: options?.aiGenerated?.enabled ?? false
+      },
       components: {
         details: options?.components?.details
       },
