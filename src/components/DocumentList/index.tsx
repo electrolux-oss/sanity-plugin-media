@@ -1,6 +1,7 @@
 import type { SanityDocument } from '@sanity/client'
 import { Box, Button, Card, Stack, Text } from '@sanity/ui'
-import { Preview, type SchemaType, useSchema } from 'sanity'
+import { type SchemaType, useSchema } from 'sanity'
+import { Preview } from 'sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy'
 import { useIntentLink } from 'sanity/router'
 
 type Props = {

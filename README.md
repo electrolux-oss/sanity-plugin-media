@@ -1,6 +1,6 @@
-# Sanity Media Plugin - Electrolux Version (for Sanity Studio v6)
+# Sanity Media Plugin - Electrolux Version (for Sanity Studio v6 and v7)
 
-> This plugin supports **Sanity Studio v6.20 and newer**.
+> This plugin supports **Sanity Studio v6.27 and newer, including v7**.
 > Originally based on Sanity's [sanity-io/sanity-plugin-media](https://github.com/sanity-io/sanity-plugin-media) (v4.0.0, MIT).
 
 > [!WARNING]
@@ -52,14 +52,14 @@ _Default grid view_
 - A maximum upload size for every upload in the Studio, and tags that hide assets from the browser
 - A record of who uploaded each asset (see [Uploaded by](#uploaded-by))
 
-## Install (Sanity Studio v6.20+)
+## Install (Sanity Studio v6.27+ and v7)
 
-| Package / Runtime     | Requirement |
-| --------------------- | ----------- |
-| `sanity`              | `^6.20.0`   |
-| `react` / `react-dom` | `^19.2.2`   |
-| `styled-components`   | `^6.1.15`   |
-| Node.js               | `>=22.12`   |
+| Package / Runtime     | Requirement           |
+| --------------------- | --------------------- |
+| `sanity`              | `^6.27.0 \|\| ^7.0.0` |
+| `react` / `react-dom` | `^19.2.2`             |
+| `styled-components`   | `^6.1.15`             |
+| Node.js               | `>=22.12`             |
 
 Run
 
